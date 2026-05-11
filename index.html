@@ -1,0 +1,393 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>خريطة الادخار التفاعلية</title>
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --primary-color: #4a6fa5;
+            --accent-color: #6a8caf;
+            --success-color: #76c893;
+            --error-color: #e63946;
+            --text-color: #2b2d42;
+            --node-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 25px;
+            background: white;
+            padding: 12px 40px;
+            border-radius: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin: 20px 0;
+            font-size: 1.1rem;
+            border: 1px solid #e1e8ed;
+        }
+
+        #game-canvas {
+            position: relative;
+            width: 1150px;
+            height: 800px;
+            background: transparent;
+            margin-bottom: 30px;
+        }
+
+        #arrows-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .central-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 260px;
+            z-index: 10;
+            text-align: center;
+        }
+
+        .central-node {
+            background: var(--primary-color);
+            color: white;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(74, 111, 165, 0.3);
+            border: 3px solid #fff;
+        }
+
+        .definition-text {
+            font-size: 0.85rem;
+            margin-top: 10px;
+            line-height: 1.4;
+            background: rgba(255,255,255,0.15);
+            padding: 12px;
+            border-radius: 10px;
+        }
+
+        .main-branch {
+            position: absolute;
+            width: 250px;
+            min-height: 160px;
+            background: var(--node-bg);
+            border: 2px solid var(--accent-color);
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.03);
+            z-index: 5;
+        }
+
+        /* Distribution around the center */
+        .b-imp { top: 20px; left: 50px; }
+        .b-step { top: 20px; right: 50px; }
+        .b-type { top: 320px; left: 10px; }
+        .b-form { top: 320px; right: 10px; }
+        .b-sec { bottom: 20px; left: 100px; }
+        .b-meth { bottom: 20px; right: 100px; }
+
+        .branch-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: var(--primary-color);
+            border-bottom: 2px solid #f0f4f8;
+            padding-bottom: 8px;
+            font-size: 1.1rem;
+        }
+
+        .icon-box {
+            width: 40px;
+            height: 40px;
+            background: #f8fafc;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        .drop-zone {
+            min-height: 80px;
+            background: #fafbfc;
+            border: 2px dashed #cbd5e1;
+            border-radius: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 8px;
+        }
+
+        #options-panel {
+            width: 1000px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            padding: 30px;
+            background: white;
+            border-radius: 20px;
+            margin-bottom: 40px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+            border: 1px solid #e1e8ed;
+        }
+
+        .draggable {
+            background: #ffffff;
+            border: 1px solid #d1d9e0;
+            padding: 12px 20px;
+            border-radius: 12px;
+            cursor: grab;
+            font-size: 0.95rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+            user-select: none;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .draggable:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .draggable:active { cursor: grabbing; }
+
+        .draggable.correct {
+            background: var(--success-color);
+            color: white;
+            border-color: #5cb85c;
+            cursor: default;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-reset {
+            padding: 15px 50px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 60px;
+            box-shadow: 0 4px 15px rgba(74, 111, 165, 0.2);
+        }
+
+        .btn-reset:hover { background: var(--accent-color); transform: scale(1.05); }
+    </style>
+</head>
+<body>
+
+    <div class="stats-bar">
+        <span>✅ الإنجاز: <span id="correct-count">0</span>/23</span>
+        <span>❌ الأخطاء: <span id="wrong-count">0</span></span>
+        <span>⏱️ الوقت: <span id="timer">0</span>ث</span>
+        <span>🔄 محاولة: <span id="attempt-num">1</span></span>
+    </div>
+
+    <div id="game-canvas">
+        <!-- SVG for lines/arrows -->
+        <svg id="arrows-svg">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#6a8caf" />
+                </marker>
+            </defs>
+            <line x1="575" y1="400" x2="200" y2="150" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrowhead)" />
+            <line x1="575" y1="400" x2="950" y2="150" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrowhead)" />
+            <line x1="575" y1="400" x2="150" y2="400" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrowhead)" />
+            <line x1="575" y1="400" x2="1000" y2="400" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrowhead)" />
+            <line x1="575" y1="400" x2="250" y2="650" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrowhead)" />
+            <line x1="575" y1="400" x2="900" y2="650" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrowhead)" />
+        </svg>
+
+        <div class="central-container">
+            <div class="central-node">
+                <strong>مفهوم الادخار</strong>
+                <div class="definition-text">
+                    هو الاحتفاظ بجزء من المال على نحو تدريجي مستمر لاستخدامه لاحقاً في تحقيق أهداف مستقبلية.
+                </div>
+            </div>
+        </div>
+
+        <!-- Branches with Icons -->
+        <div class="main-branch b-imp" data-cat="imp">
+            <div class="branch-header"><div class="icon-box">🎯</div> أهمية الادخار</div>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+        </div>
+
+        <div class="main-branch b-step" data-cat="step">
+            <div class="branch-header"><div class="icon-box">📝</div> خطوات الادخار</div>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+        </div>
+
+        <div class="main-branch b-type" data-cat="type">
+            <div class="branch-header"><div class="icon-box">💎</div> أنواع الادخار</div>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+        </div>
+
+        <div class="main-branch b-form" data-cat="form">
+            <div class="branch-header"><div class="icon-box">📦</div> أشكال الادخار</div>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+        </div>
+
+        <div class="main-branch b-sec" data-cat="sec">
+            <div class="branch-header"><div class="icon-box">⚖️</div> أقسام الادخار</div>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+        </div>
+
+        <div class="main-branch b-meth" data-cat="meth">
+            <div class="branch-header"><div class="icon-box">⚙️</div> طرائق الادخار</div>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+        </div>
+    </div>
+
+    <div id="options-panel"></div>
+
+    <button class="btn-reset" onclick="resetGame()">بدء محاولة جديدة</button>
+
+    <script>
+        // Web Audio API for sound effects
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            if (type === 'success') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
+                osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.3);
+            } else {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(110, audioCtx.currentTime + 0.2);
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.2);
+            }
+        }
+
+        const fullData = [
+            { id: 'i1', text: 'تحقيق الأهداف المحددة', cat: 'imp' },
+            { id: 'i2', text: 'مواجهة الطوارئ', cat: 'imp' },
+            { id: 'i3', text: 'تجنب الدين', cat: 'imp' },
+            { id: 'i4', text: 'تنمية المسؤولية المالية', cat: 'imp' },
+            { id: 'i5', text: 'الأمان المالي', cat: 'imp' },
+            { id: 's1', text: 'تحديد الهدف', cat: 'step' },
+            { id: 's2', text: 'حساب التكلفة', cat: 'step' },
+            { id: 's3', text: 'تحديد المدة الزمنية', cat: 'step' },
+            { id: 's4', text: 'المبلغ المخصص', cat: 'step' },
+            { id: 't1', text: 'الادخار للشراء', cat: 'type' },
+            { id: 't2', text: 'الادخار للتقاعد', cat: 'type' },
+            { id: 't3', text: 'الادخار للاستثمار', cat: 'type' },
+            { id: 't4', text: 'الادخار الشخصي', cat: 'type' },
+            { id: 't5', text: 'الادخار للأطفال', cat: 'type' },
+            { id: 't6', text: 'الادخار الطارئ', cat: 'type' },
+            { id: 'sc1', text: 'الادخار الاختياري', cat: 'sec' },
+            { id: 'sc2', text: 'الادخار الإجباري', cat: 'sec' },
+            { id: 'm1', text: 'الادخار التقليدي', cat: 'meth' },
+            { id: 'm2', text: 'الادخار الرقمي', cat: 'meth' },
+            { id: 'm3', text: 'الادخار البنكي', cat: 'meth' },
+            { id: 'f1', text: 'الادخار المالي', cat: 'form' },
+            { id: 'f2', text: 'ادخار الموارد', cat: 'form' },
+            { id: 'f3', text: 'ادخار العمل الحسن', cat: 'form' }
+        ];
+
+        let correct = 0, wrong = 0, seconds = 0, attempts = 1, timerInterval;
+
+        function init() {
+            const panel = document.getElementById('options-panel');
+            panel.innerHTML = '';
+            const shuffled = [...fullData].sort(() => Math.random() - 0.5);
+            shuffled.forEach(item => {
+                const el = document.createElement('div');
+                el.className = 'draggable';
+                el.draggable = true;
+                el.id = item.id;
+                el.innerText = item.text;
+                el.setAttribute('data-cat', item.cat);
+                el.ondragstart = (e) => {
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+                    e.dataTransfer.setData("text", e.target.id);
+                };
+                panel.appendChild(el);
+            });
+            startTimer();
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            seconds = 0;
+            timerInterval = setInterval(() => {
+                seconds++;
+                document.getElementById('timer').innerText = seconds;
+            }, 1000);
+        }
+
+        function allowDrop(ev) { ev.preventDefault(); }
+
+        function drop(ev) {
+            ev.preventDefault();
+            const id = ev.dataTransfer.getData("text");
+            const el = document.getElementById(id);
+            const zone = ev.target.closest('.main-branch');
+            
+            if (el.getAttribute('data-cat') === zone.getAttribute('data-cat')) {
+                zone.querySelector('.drop-zone').appendChild(el);
+                el.classList.add('correct');
+                el.draggable = false;
+                correct++;
+                document.getElementById('correct-count').innerText = correct;
+                playSound('success');
+                if(correct === fullData.length) {
+                    clearInterval(timerInterval);
+                    alert("مبارك! لقد أتممت الخريطة الذهنية بنجاح في " + seconds + " ثانية.");
+                }
+            } else {
+                wrong++;
+                document.getElementById('wrong-count').innerText = wrong;
+                playSound('error');
+            }
+        }
+
+        function resetGame() {
+            attempts++;
+            correct = 0; wrong = 0;
+            document.getElementById('attempt-num').innerText = attempts;
+            document.getElementById('correct-count').innerText = '0';
+            document.getElementById('wrong-count').innerText = '0';
+            document.querySelectorAll('.drop-zone').forEach(z => z.innerHTML = '');
+            init();
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
