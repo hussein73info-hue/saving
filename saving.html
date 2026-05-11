@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>خريطة الثقافة المالية الشاملة</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #3498db;
+            --success: #27ae60;
+            --bg: #f8f9fa;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 20px;
+            background: white;
+            padding: 15px 30px;
+            border-radius: 50px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        #mind-map {
+            position: relative;
+            width: 1100px;
+            height: 700px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            border: 2px solid #eee;
+        }
+
+        .central-node {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--primary);
+            color: white;
+            padding: 25px;
+            border-radius: 50%;
+            width: 140px;
+            height: 140px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 1.1em;
+            box-shadow: 0 0 20px rgba(44, 62, 80, 0.3);
+            z-index: 10;
+        }
+
+        .main-branch {
+            position: absolute;
+            width: 220px;
+            background: #fdfdfd;
+            border: 2px solid var(--accent);
+            border-radius: 12px;
+            padding: 10px;
+            min-height: 120px;
+            transition: all 0.3s;
+        }
+
+        /* توزيع الفروع حول المركز */
+        .b-importance { top: 30px; left: 50px; border-color: #e74c3c; }
+        .b-steps      { top: 30px; right: 50px; border-color: #f1c40f; }
+        .b-types      { top: 330px; left: 20px; border-color: #9b59b6; }
+        .b-forms      { top: 330px; right: 20px; border-color: #1abc9c; }
+        .b-sections   { bottom: 30px; left: 150px; border-color: #e67e22; }
+        .b-methods    { bottom: 30px; right: 150px; border-color: #34495e; }
+
+        .drop-zone {
+            margin-top: 8px;
+            min-height: 60px;
+            background: #f9f9f9;
+            border: 1px dashed #ccc;
+            border-radius: 5px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            padding: 5px;
+        }
+
+        #options-panel {
+            width: 1000px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            padding: 20px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+
+        .draggable {
+            background: #eee;
+            color: #333;
+            padding: 6px 12px;
+            border-radius: 5px;
+            cursor: move;
+            font-size: 13px;
+            border: 1px solid #ddd;
+            user-select: none;
+        }
+
+        .draggable.correct { 
+            background: var(--success); 
+            color: white; 
+            cursor: default;
+            border-color: var(--success);
+        }
+
+        button {
+            padding: 12px 30px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: opacity 0.3s;
+        }
+
+        button:hover { opacity: 0.9; }
+    </style>
+</head>
+<body>
+
+    <div class="stats-bar">
+        <span>✅ الإنجاز: <span id="correct-count">0</span>/20</span>
+        <span>❌ أخطاء: <span id="wrong-count">0</span></span>
+        <span>⏱️ الوقت: <span id="timer">0</span> ثانية</span>
+        <span>🔄 المحاولة: <span id="attempt-num">1</span></span>
+    </div>
+
+    <div id="mind-map">
+        <div class="central-node">مفهوم الادخار </div>
+
+        <div class="main-branch b-importance" data-cat="imp">
+            <strong>أهمية الادخار [cite: 3]</strong>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+        </div>
+
+        <div class="main-branch b-steps" data-cat="step">
+            <strong>خطوات الادخار [cite: 9]</strong>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+        </div>
+
+        <div class="main-branch b-types" data-cat="type">
+            <strong>أنواع الادخار [cite: 14]</strong>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+        </div>
+
+        <div class="main-branch b-sections" data-cat="sec">
+            <strong>أقسام الادخار [cite: 21]</strong>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+        </div>
+
+        <div class="main-branch b-methods" data-cat="meth">
+            <strong>طرائق الادخار [cite: 23]</strong>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+        </div>
+
+        <div class="main-branch b-forms" data-cat="form">
+            <strong>أشكال الادخار [cite: 27]</strong>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+        </div>
+    </div>
+
+    <div id="options-panel"></div>
+
+    <div style="margin-top: 20px;">
+        <button onclick="resetGame()">إعادة التحدي</button>
+    </div>
+
+<script>
+    const fullData = [
+        // الأهمية [cite: 4, 5, 6, 7, 8]
+        { id: 'i1', text: 'تحقيق الأهداف المحددة', cat: 'imp' },
+        { id: 'i2', text: 'مواجهة الطوارئ', cat: 'imp' },
+        { id: 'i3', text: 'تجنب الدين', cat: 'imp' },
+        { id: 'i4', text: 'تنمية المسؤولية المالية', cat: 'imp' },
+        { id: 'i5', text: 'الأمان المالي', cat: 'imp' },
+        // الخطوات [cite: 10, 11, 12, 13]
+        { id: 's1', text: 'تحديد الهدف', cat: 'step' },
+        { id: 's2', text: 'حساب التكلفة', cat: 'step' },
+        { id: 's3', text: 'تحديد المدة الزمنية', cat: 'step' },
+        { id: 's4', text: 'تحديد المبلغ المخصص', cat: 'step' },
+        // الأنواع [cite: 15, 16, 17, 18, 19, 20]
+        { id: 't1', text: 'الادخار للشراء', cat: 'type' },
+        { id: 't2', text: 'الادخار للتقاعد', cat: 'type' },
+        { id: 't3', text: 'الادخار للاستثمار', cat: 'type' },
+        { id: 't4', text: 'الادخار الشخصي', cat: 'type' },
+        { id: 't5', text: 'الادخار للأطفال', cat: 'type' },
+        { id: 't6', text: 'الادخار الطارئ', cat: 'type' },
+        // الأقسام [cite: 22]
+        { id: 'sc1', text: 'الادخار الاختياري', cat: 'sec' },
+        { id: 'sc2', text: 'الادخار الإجباري', cat: 'sec' },
+        // الطرائق [cite: 24, 25, 26]
+        { id: 'm1', text: 'الادخار التقليدي', cat: 'meth' },
+        { id: 'm2', text: 'الادخار الرقمي', cat: 'meth' },
+        { id: 'm3', text: 'الادخار البنكي', cat: 'meth' },
+        // الأشكال [cite: 28, 29, 30]
+        { id: 'f1', text: 'الادخار المالي', cat: 'form' },
+        { id: 'f2', text: 'ادخار الموارد', cat: 'form' },
+        { id: 'f3', text: 'ادخار الجهد والعمل الحسن', cat: 'form' }
+    ];
+
+    let correct = 0, wrong = 0, seconds = 0, attempts = 1, timerInterval;
+
+    function init() {
+        const panel = document.getElementById('options-panel');
+        panel.innerHTML = '';
+        const shuffled = [...fullData].sort(() => Math.random() - 0.5);
+        shuffled.forEach(item => {
+            const el = document.createElement('div');
+            el.className = 'draggable';
+            el.draggable = true;
+            el.id = item.id;
+            el.innerText = item.text;
+            el.setAttribute('data-cat', item.cat);
+            el.ondragstart = (e) => e.dataTransfer.setData("text", e.target.id);
+            panel.appendChild(el);
+        });
+        startTimer();
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        seconds = 0;
+        timerInterval = setInterval(() => {
+            seconds++;
+            document.getElementById('timer').innerText = seconds;
+        }, 1000);
+    }
+
+    function allowDrop(ev) { ev.preventDefault(); }
+
+    function drop(ev) {
+        ev.preventDefault();
+        const id = ev.dataTransfer.getData("text");
+        const el = document.getElementById(id);
+        const zone = ev.target.closest('.main-branch');
+        
+        if (el.getAttribute('data-cat') === zone.getAttribute('data-cat')) {
+            zone.querySelector('.drop-zone').appendChild(el);
+            el.classList.add('correct');
+            el.draggable = false;
+            correct++;
+            document.getElementById('correct-count').innerText = correct;
+            if(correct === fullData.length) {
+                clearInterval(timerInterval);
+                alert("تهانينا! اكتملت الخريطة الذهنية بنجاح.");
+            }
+        } else {
+            wrong++;
+            document.getElementById('wrong-count').innerText = wrong;
+        }
+    }
+
+    function resetGame() {
+        attempts++;
+        correct = 0; wrong = 0;
+        document.getElementById('attempt-num').innerText = attempts;
+        document.getElementById('correct-count').innerText = '0';
+        document.getElementById('wrong-count').innerText = '0';
+        document.querySelectorAll('.drop-zone').forEach(z => z.innerHTML = '');
+        init();
+    }
+
+    window.onload = init;
+</script>
+</body>
+</html>
